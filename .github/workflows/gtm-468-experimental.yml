@@ -1,0 +1,21 @@
+name: GTM 4.6.8 experimental installer
+on:
+  push:
+    branches: [experimental/4.6.8-hybrid]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch original release
+        run: curl --fail --location --retry 3 --output baseline.zip https://github.com/ValentineBSAA/Game-Theme-Music/releases/download/V4.6.7/Game-Theme-Music-4.6.7.zip
+      - name: Build and verify experimental installer
+        run: python3 scripts/build_468_hybrid.py baseline.zip Game-Theme-Music-4.6.8-experimental.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GTM-4.6.8-experimental
+          path: Game-Theme-Music-4.6.8-experimental.zip
+          if-no-files-found: error
