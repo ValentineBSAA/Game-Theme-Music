@@ -1,0 +1,28 @@
+name: GTM 4.6.8 experimental installer
+on:
+  push:
+    branches: ['experimental/4.6.8-hybrid']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch official baseline
+        run: curl --fail --location --retry 3 --output Game-Theme-Music-4.6.7.zip https://github.com/ValentineBSAA/Game-Theme-Music/releases/download/V4.6.7/Game-Theme-Music-4.6.7.zip
+      - name: Build and validate
+        run: python experimental/hybrid468/build.py Game-Theme-Music-4.6.7.zip Game-Theme-Music-4.6.8-test.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GTM-4.6.8-test
+          path: Game-Theme-Music-4.6.8-test.zip
+          if-no-files-found: error
+          retention-days: 14
