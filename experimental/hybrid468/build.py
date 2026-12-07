@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an experimental GTM 4.6.8 installer from the verified 4.6.7 release."""
 import argparse
+import copy
 import hashlib
 import json
 import pathlib
@@ -67,12 +68,12 @@ def main():
         try:
             with zipfile.ZipFile(output_tmp, "x") as out:
                 for info in original.infolist():
-                    out.writestr(info, changes.get(info.filename, original.read(info.filename)))
+                    out.writestr(copy.copy(info), changes[info.filename] if info.filename in changes else original.read(info.filename))
             with zipfile.ZipFile(output_tmp) as out:
                 if out.testzip() is not None or out.namelist() != files:
                     raise ValueError("Output ZIP validation failed")
                 for name in files:
-                    if out.read(name) != changes.get(name, original.read(name)):
+                    if out.read(name) != (changes[name] if name in changes else original.read(name)):
                         raise ValueError("Output byte mismatch: " + name)
             output_tmp.replace(args.output)
         finally:
