@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a separate experimental GTM 4.6.8 ZIP from the authentic 4.6.7 installer."""
-import argparse, hashlib, json, os, pathlib, shutil, subprocess, tempfile, zipfile
+import argparse, copy, hashlib, json, os, pathlib, shutil, subprocess, tempfile, zipfile
 
 BASE = "e287f1905c4981537e2756a0827b4bc3eb4364bc30db43d8f987690814ba166d"
 JS_EDITS = [
@@ -129,11 +129,14 @@ def build(baseline, output):
         with tempfile.NamedTemporaryFile(dir=output.parent,delete=False,suffix=".zip") as t: tmp = pathlib.Path(t.name)
         try:
             with zipfile.ZipFile(tmp,"w") as out:
-                for info in z.infolist(): out.writestr(info,replacements.get(info.filename,z.read(info.filename)))
+                for info in z.infolist():
+                    data = replacements[info.filename] if info.filename in replacements else z.read(info.filename)
+                    out.writestr(copy.copy(info), data)
             with zipfile.ZipFile(tmp) as check:
                 if check.testzip() or check.namelist() != names: raise ValueError("Output verification failed")
                 for name in names:
-                    if check.read(name) != replacements.get(name,z.read(name)): raise ValueError("Unexpected modification: "+name)
+                    expected = replacements[name] if name in replacements else z.read(name)
+                    if check.read(name) != expected: raise ValueError("Unexpected modification: "+name)
             if output.exists(): raise FileExistsError(output)
             os.replace(tmp,output)
         finally: tmp.unlink(missing_ok=True)
